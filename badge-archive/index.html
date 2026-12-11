@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>학회 명찰 아카이브</title>
+<meta name="claude:search" content="참가한 학회의 명찰을 책 한 권씩으로 만들어 연도별 서가에 꽂아 두는 개인 도서관 아카이브. 학회명이 책등에 세로로 들어가고, 표지 색과 무늬는 학회 로고나 명찰 사진의 색에서 자동으로 정해진다. 책을 누르면 표지와 도서 목록 카드처럼 정리된 학회 정보, 명찰 사진을 볼 수 있다. 컨퍼런스 배지 컬렉션, 학회 참가 기록, 책장 UI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Noto+Serif+KR:wght@600;900&family=Black+Han+Sans&display=swap">
+<style>
+/* VOICE: 조용한 개인 서재. 기록을 아끼는 마음, 과장 없이 단정하게.
+   IDEA: 명찰 한 장 = 책 한 권. 연도마다 서가 한 칸, 책등에 학회명, 누르면 도서 목록 카드.
+   PICTURE: 호두나무 선반 위에 학회 색으로 제본된 책등들이 높이와 두께를 달리하며 서 있다.
+   COLOUR and TYPE: 벽은 따뜻한 회백, 선반은 호두나무, 포인트는 황동 명판. 책 색은 각 학회 몫. IBM Plex Sans KR, 책등은 Noto Serif KR / Black Han Sans.
+   LAYOUT: 작은 간판과 검색줄 아래 바로 서가. 책은 줄바꿈되며 칸마다 나무 판이 받친다. 600px 아래에서도 같은 서가. */
+:root{color-scheme:light dark;--bg:light-dark(#e9e5df,#17130f);--wall:light-dark(#e2ddd5,#1e1914);--ink:light-dark(#1c1916,#efe9e1);--mute:light-dark(#6d655c,#a99f93);--wood:light-dark(#6b4426,#4a2f1a);--wood2:light-dark(#4f3019,#2f1d0f);--brass:light-dark(#a37a2c,#c9a24a);--card:light-dark(#fbf9f4,#24201b);--line:light-dark(#d4cdc2,#3a332b);--focus:#2f6fe0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+.sign{display:flex;flex-wrap:wrap;align-items:end;gap:12px 24px;justify-content:space-between}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 "IBM Plex Sans KR",sans-serif;margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{margin:6px 0 0;color:var(--mute)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:15px}
+.stats b{color:var(--ink);font-size:20px;font-weight:700;margin-right:3px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.bar input[type=search]{flex:1 1 220px;height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 14px;font-size:16px}
+.bar select{height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px;font-size:16px}
+.btn{height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--wood2);border-color:var(--wood2);color:#f7efe3}
+.btn.dan{color:#b3261e}
+.btn:disabled{opacity:.5;cursor:default}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0;min-height:1em}
+main.band{padding-top:8px}
+.shelf{margin:0 0 34px}
+.plaque{display:inline-flex;align-items:baseline;gap:10px;background:linear-gradient(#d6b46a,#a37a2c);color:#2a1d08;padding:4px 14px;border-radius:4px;font-weight:700;box-shadow:inset 0 1px 0 #f3dc9f,0 2px 4px rgba(0,0,0,.25);margin:0 0 10px}
+.plaque small{font-weight:600;opacity:.75;font-size:13px}
+.rows{--rh:290px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 4px;padding:0 14px;background:repeating-linear-gradient(to bottom,var(--wall) 0 calc(var(--rh) - 22px),var(--wood) calc(var(--rh) - 22px) calc(var(--rh) - 6px),var(--wood2) calc(var(--rh) - 6px) var(--rh));border-radius:6px;box-shadow:inset 0 10px 18px -12px rgba(0,0,0,.35)}
+.slot{height:calc(var(--rh) - 22px);margin-bottom:22px;display:flex;align-items:flex-end}
+.book{position:relative;display:flex;flex-direction:column;align-items:center;border:0;padding:0;border-radius:3px 3px 2px 2px;background:var(--bg);color:var(--fg);cursor:pointer;overflow:hidden;box-shadow:2px 0 0 rgba(0,0,0,.18),0 2px 3px rgba(0,0,0,.25);transition:transform .25s ease}
+.book:hover,.book:focus-visible{transform:translateY(-12px)}
+@media (prefers-reduced-motion:reduce){.book{transition:none}}
+.book::before,.book::after{content:"";position:absolute;left:0;right:0;pointer-events:none}
+.book .sh{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.16) 16%,rgba(255,255,255,0) 38%,rgba(0,0,0,.05) 70%,rgba(0,0,0,.26))}
+.p-bands::before{top:18px;height:9px;background:var(--ac)}.p-bands::after{bottom:7px;height:8px;background:var(--ac)}
+.p-gilt::before{top:14px;height:8px;border-block:2px solid var(--ac)}.p-gilt::after{bottom:5px;height:8px;border-block:2px solid var(--ac)}
+.p-stripe{background-image:repeating-linear-gradient(135deg,transparent 0 9px,rgba(255,255,255,.08) 9px 18px)}
+.p-stripe::before{top:0;height:12px;background:var(--ac)}
+.book .lg{margin-top:34px;width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;overflow:hidden;flex:none;box-shadow:0 0 0 2px var(--ac)}
+.book .lg img{width:26px;height:26px;object-fit:contain}
+.book .ti{flex:1;writing-mode:vertical-rl;text-orientation:mixed;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:36px 0 8px;font-weight:600;line-height:1.1;max-height:100%}
+.p-block .ti{background:var(--ac);color:var(--acf);padding:10px 4px;border-radius:2px}
+.book .lg+.ti{margin-top:10px}
+.f-serif .ti{font-family:"Noto Serif KR",serif;font-weight:900}
+.f-sans .ti{font-family:"IBM Plex Sans KR",sans-serif;font-weight:700}
+.f-bold .ti{font-family:"Black Han Sans","IBM Plex Sans KR",sans-serif;font-weight:400}
+.book .ti.two{white-space:normal;line-height:1.12;max-width:calc(100% - 8px);text-align:start}
+.book .yr{font-size:13px;font-weight:700;margin-bottom:22px;letter-spacing:.02em;flex:none}
+.book .ab{font-size:10px;font-weight:700;max-width:100%;padding:0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px;flex:none;opacity:.9}
+.ghost{width:52px;border:2px dashed var(--line);border-bottom:0;border-radius:3px 3px 0 0;background:none}
+.empty{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:22px}
+.empty p{margin:0;max-width:60ch}
+dialog{border:0;padding:0;border-radius:14px;background:var(--card);color:var(--ink);width:min(980px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+dialog::backdrop{background:rgba(20,14,8,.55)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;font-size:20px;line-height:1.25}
+.x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:none;cursor:pointer;font-size:22px;line-height:1;flex:none}
+.db{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;padding:20px}
+@media(max-width:700px){.db{grid-template-columns:minmax(0,1fr)}}
+.cover{position:relative;aspect-ratio:3/4.1;border-radius:4px 10px 10px 4px;background:var(--bg);color:var(--fg);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px 22px;text-align:center;box-shadow:0 14px 30px rgba(0,0,0,.3);max-width:300px;width:100%;margin:0 auto}
+.cover::before{content:"";position:absolute;inset:0 auto 0 0;width:16px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(255,255,255,.12),rgba(0,0,0,.1))}
+.cover.p-bands::after{content:"";position:absolute;left:0;right:0;top:9%;height:10px;background:var(--ac);box-shadow:0 calc(300px) 0 var(--ac)}
+.cover.p-gilt{box-shadow:inset 0 0 0 12px var(--bg),inset 0 0 0 14px var(--ac),inset 0 0 0 18px var(--bg),inset 0 0 0 19px var(--ac),0 14px 30px rgba(0,0,0,.3)}
+.cover.p-stripe{background-image:repeating-linear-gradient(135deg,transparent 0 14px,rgba(255,255,255,.08) 14px 28px)}
+.cover .clg{width:96px;height:96px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 3px var(--ac);overflow:hidden}
+.cover .clg img{width:78px;height:78px;object-fit:contain}
+.cover .cab{font:400 34px/1 "Black Han Sans",sans-serif;color:var(--ac)}
+.cover.p-block .cab{background:var(--ac);color:var(--acf);padding:8px 14px;border-radius:3px}
+.cover .ctt{font-weight:700;font-size:18px;line-height:1.3;text-wrap:balance}
+.f-serif .ctt{font-family:"Noto Serif KR",serif}
+.cover .cyr{font-weight:700;opacity:.85}
+.tnote{font-size:13px;color:var(--mute);margin:10px auto 0;max-width:300px}
+.catalog{background:light-dark(#fffdf6,#2b2620);border:1px solid var(--line);border-radius:6px;padding:16px 18px 10px;background-image:linear-gradient(transparent 31px,light-dark(#e7dfcf,#3a332b) 31px);background-size:100% 32px;position:relative}
+.catalog .call{position:absolute;right:16px;top:14px;font-weight:700;color:#b3261e;font-size:14px;text-align:right}
+.catalog dl{margin:0;display:grid;grid-template-columns:6.5em minmax(0,1fr);line-height:32px}
+.catalog dt{color:var(--mute);font-size:14px}
+.catalog dd{margin:0;overflow-wrap:anywhere}
+.photo{margin-top:16px}
+.photo img{max-width:100%;max-height:420px;border-radius:8px;display:block;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.df{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line)}
+form .db{grid-template-columns:minmax(0,1fr) 260px}
+@media(max-width:760px){form .db{grid-template-columns:minmax(0,1fr)}form .pv{order:-1}}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+@media(max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}}
+.grid .w{grid-column:1/-1}
+label{display:flex;flex-wrap:wrap;align-content:start;gap:4px;font-size:14px;font-weight:600}
+label>input,label>select,label>textarea{flex:1 0 100%}
+label span.req{color:#b3261e}
+.grid input,.grid select,.grid textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 11px;font-size:16px;font-weight:400;min-height:44px;width:100%}
+.grid textarea{min-height:76px;resize:vertical}
+.files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:12px;display:grid;gap:6px;justify-items:center;text-align:center;font-size:14px;cursor:pointer;min-height:120px;align-content:center;position:relative}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop img{max-height:64px;max-width:100%;object-fit:contain}
+.drop.on{border-color:var(--focus)}
+.pv{display:grid;gap:12px;align-content:start;justify-items:center}
+.pv .stage{display:flex;align-items:flex-end;gap:14px;padding:16px 16px 0;border-bottom:14px solid var(--wood);border-radius:6px 6px 0 0;background:var(--wall);width:100%;justify-content:center;min-height:300px}
+.pv .stage .book{cursor:default}
+.pv .stage .book:hover{transform:none}
+.pv .mini{width:150px;aspect-ratio:3/4.1;gap:8px;padding:14px 12px;margin:0}
+.pv .mini .clg{width:54px;height:54px}.pv .mini .clg img{width:44px;height:44px}
+.pv .mini .cab{font-size:20px}.pv .mini .ctt{font-size:12px}.pv .mini .cyr{font-size:12px}
+details.tune{width:100%;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+details.tune summary{cursor:pointer;font-weight:600;min-height:28px}
+.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.tg input[type=color]{width:100%;height:40px;padding:2px;border:1px solid var(--line);border-radius:8px;background:none}
+.tg select{height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.src{font-size:13px;color:var(--mute);text-align:center;min-height:1.2em}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1c1916;color:#f7efe3;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100vw - 32px);z-index:10}
+#toast.on{opacity:1}
+footer.band{color:var(--mute);font-size:14px;padding-top:0}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="sign">
+    <div><h1>학회 명찰 아카이브</h1><p class="sub">다녀온 학회의 명찰을 한 권씩 꽂아 두는 서가</p></div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="bar">
+    <input type="search" id="q" placeholder="학회명, 도시, 발표 제목, 주제어로 찾기" aria-label="검색">
+    <select id="grp" aria-label="서가 정리 기준"><option value="year">연도별 서가</option><option value="role">역할별 서가</option><option value="country">나라별 서가</option><option value="tag">주제어별 서가</option></select>
+    <button class="btn pri" id="add" type="button">명찰 꽂기</button>
+  </div>
+  <p class="note" id="note">서가를 불러오는 중…</p>
+</div></header>
+
+<main class="band"><div class="wrap" id="lib"></div></main>
+<footer class="band"><div class="wrap"><button class="btn" id="copy" type="button">목록 JSON 복사</button></div></footer>
+
+<dialog id="dBook" aria-labelledby="bkT">
+  <div class="dh"><h2 id="bkT"></h2><button class="x" type="button" data-close aria-label="닫기">×</button></div>
+  <div class="db"><div><div id="bkCover"></div><p class="tnote" id="bkTn"></p></div><div><div class="catalog" id="bkCat"></div><div class="photo" id="bkPh"></div></div></div>
+  <div class="df"><button class="btn dan" type="button" id="bkDel">책 빼기</button><button class="btn" type="button" id="bkAi">표지 다시 디자인</button><button class="btn pri" type="button" id="bkEdit">고치기</button></div>
+</dialog>
+
+<dialog id="dForm" aria-labelledby="fmT">
+  <form id="fm" novalidate>
+    <div class="dh"><h2 id="fmT">명찰 꽂기</h2><button class="x" type="button" data-close aria-label="닫기">×</button></div>
+    <div class="db">
+      <div class="grid">
+        <label class="w">학회명 <span class="req">*</span><input name="name" required autocomplete="off" placeholder="예: IEEE Engineering in Medicine and Biology Conference"></label>
+        <label>약칭<input name="short" autocomplete="off" placeholder="예: EMBC 2026"></label>
+        <label>역할<select name="role"><option>참가자</option><option>구두 발표</option><option>포스터 발표</option><option>초청 연사</option><option>좌장</option><option>조직위·스태프</option></select></label>
+        <label>시작일<input type="date" name="start"></label>
+        <label>종료일<input type="date" name="end"></label>
+        <label>도시<input name="city" autocomplete="off"></label>
+        <label>나라<input name="country" autocomplete="off" placeholder="예: 대한민국"></label>
+        <label>명찰 표기 이름<input name="holder" autocomplete="off"></label>
+        <label>소속<input name="affil" autocomplete="off"></label>
+        <label class="w">발표 제목<input name="title" autocomplete="off"></label>
+        <label class="w">주제어 <small style="font-weight:400;color:var(--mute)">쉼표로 구분</small><input name="tags" autocomplete="off" placeholder="BCI, EEG, 신경공학"></label>
+        <label class="w">메모<textarea name="memo" placeholder="기억하고 싶은 세션, 만난 사람, 받은 질문"></textarea></label>
+        <div class="w files">
+          <div class="drop" id="dLogo"><input type="file" accept="image/*" name="logo" aria-label="학회 로고 이미지"><span id="dLogoV">학회 로고<br><small>표지 색을 여기서 뽑아요</small></span></div>
+          <div class="drop" id="dPhoto"><input type="file" accept="image/*" name="photo" aria-label="명찰 사진"><span id="dPhotoV">명찰 사진<br><small>로고가 없으면 여기서 색을 뽑아요</small></span></div>
+        </div>
+      </div>
+      <div class="pv">
+        <div class="stage" id="pvStage"></div>
+        <p class="src" id="pvSrc"></p>
+        <button class="btn" type="button" id="aiBtn" hidden>Claude에게 표지 맡기기</button>
+        <details class="tune"><summary>표지 직접 고르기</summary>
+          <div class="tg">
+            <label>바탕<input type="color" id="tBg"></label>
+            <label>포인트<input type="color" id="tAc"></label>
+            <label>무늬<select id="tPat"><option value="bands">띠</option><option value="gilt">금박선</option><option value="block">명판</option><option value="stripe">사선</option><option value="plain">민무늬</option></select></label>
+            <label>글꼴<select id="tFont"><option value="serif">명조</option><option value="sans">고딕</option><option value="bold">굵은 제목</option></select></label>
+          </div>
+          <button class="btn" type="button" id="tAuto" style="margin-top:10px;width:100%">자동으로 되돌리기</button>
+        </details>
+      </div>
+    </div>
+    <div class="df"><button class="btn" type="button" data-close>취소</button><button class="btn pri" type="submit" id="save">서가에 꽂기</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const LK='badge-library-v1',$=s=>document.querySelector(s);
+const st={db:null,assets:null,sample:null,items:[],local:true,ready:false};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HEX=/^#[0-9a-f]{6}$/i,hx=(v,f)=>HEX.test(v)?v:f;
+const PATS=['bands','gilt','block','stripe','plain'],FONTS=['serif','sans','bold'];
+const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const toHex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const lum=h=>{const c=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const fgFor=bg=>ratio(bg,'#fbf8f2')>=ratio(bg,'#17130f')?'#fbf8f2':'#17130f';
+const hsl2hex=(h,s,l)=>{s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return toHex([f(0)*255,f(8)*255,f(4)*255])};
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+const toast=(m,ms=2600)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms)};
+const imgSrc=o=>o&&typeof o.id==='string'&&/^[\w.-]+$/.test(o.id)?'/_blob/'+o.id:(o&&typeof o.data==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(o.data)?o.data:'');
+const year=d=>/^\d{4}/.test(d.start||'')?d.start.slice(0,4):'';
+const days=d=>{if(!d.start||!d.end)return 1;const a=Date.UTC(...d.start.split('-').map((v,i)=>i==1?v-1:+v)),b=Date.UTC(...d.end.split('-').map((v,i)=>i==1?v-1:+v));return Math.max(1,Math.min(7,Math.round((b-a)/864e5)+1))};
+const fmt=d=>{if(!d.start)return '';const s=d.start.replace(/-/g,'.');if(!d.end||d.end===d.start)return s;const e=d.end.slice(0,4)===d.start.slice(0,4)?d.end.slice(5).replace('-','.'):d.end.replace(/-/g,'.');return s+' – '+e};
+const tagsOf=d=>String(d.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
+
+/* 표지 테마 */
+function hashTheme(name){const h=hash(name||'학회'),hue=h%360;const bg=hsl2hex(hue,38+h%20,24+(h>>8)%14);return {bg,ac:hsl2hex((hue+40+(h>>4)%140)%360,55,62),pat:PATS[(h>>12)%4],font:FONTS[(h>>16)%3],src:'auto'}}
+function norm(t,name){const b=hashTheme(name);t=t||{};const bg=hx(t.bg,b.bg),ac=hx(t.ac,b.ac);return {bg,ac,fg:ratio(bg,hx(t.fg,''))>=4.5?t.fg:fgFor(bg),acf:fgFor(ac),pat:PATS.includes(t.pat)?t.pat:b.pat,font:FONTS.includes(t.font)?t.font:b.font,src:t.src||'auto',note:typeof t.note==='string'?t.note.slice(0,160):''}}
+function palette(img){
+  const c=document.createElement('canvas'),N=48;c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true});
+  const r=Math.min(N/img.naturalWidth,N/img.naturalHeight);x.drawImage(img,0,0,img.naturalWidth*r,img.naturalHeight*r);
+  let px;try{px=x.getImageData(0,0,N,N).data}catch{return null}
+  const B=new Map();
+  for(let i=0;i<px.length;i+=4){const [R,G,Bl,A]=[px[i],px[i+1],px[i+2],px[i+3]];if(A<140)continue;const mx=Math.max(R,G,Bl),mn=Math.min(R,G,Bl);if(mn>232)continue;const s=mx?(mx-mn)/mx:0;const k=(R>>5)<<6|(G>>5)<<3|(Bl>>5);const o=B.get(k)||{n:0,r:0,g:0,b:0,s:0};o.n++;o.r+=R;o.g+=G;o.b+=Bl;o.s+=s;B.set(k,o)}
+  const L=[...B.values()].filter(o=>o.n>4).map(o=>({hex:toHex([o.r/o.n,o.g/o.n,o.b/o.n]),w:o.n*(.35+o.s/o.n)})).sort((a,b)=>b.w-a.w);
+  if(!L.length)return null;
+  const dist=(a,b)=>{const p=rgb(a),q=rgb(b);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])};
+  let bg=L[0].hex,ac=(L.find(o=>dist(o.hex,bg)>90)||{}).hex;
+  if(ac&&lum(bg)>.6&&lum(ac)<lum(bg))[bg,ac]=[ac,bg];
+  if(!ac)ac=lum(bg)>.4?'#1f1b16':'#d8b25e';
+  return {bg,ac}
+}
+function loadImg(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
+async function shrink(file,max,type,q){const u=URL.createObjectURL(file);try{const i=await loadImg(u);const r=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*r);c.height=Math.round(i.naturalHeight*r);const x=c.getContext('2d');if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(i,0,0,c.width,c.height);return {canvas:c,blob:await new Promise(ok=>c.toBlob(ok,type,q)),data:c.toDataURL(type,q)}}finally{URL.revokeObjectURL(u)}}
+async function storeImg(file,kind){
+  const logo=kind==='logo';
+  if(st.assets){const s=await shrink(file,logo?512:1600,logo?'image/png':'image/jpeg',.86);const r=await st.assets.upload(s.blob);return {id:r.id}}
+  const s=await shrink(file,logo?200:(st.local?900:560),logo?'image/png':'image/jpeg',st.local?.8:.7);return {data:s.data}
+}
+
+/* 책 그리기 */
+function spine(d,ph){
+  const t=norm(d.theme,d.name),h=hash(d.id||d.name),y=year(d),lg=imgSrc(d.logo)||ph||'';
+  const H=212+h%52,W=44+days(d)*7+(h>>6)%6,nm=d.name||'',u=[...nm].reduce((t,c)=>t+(/[\u3131-\uD7A3\u4E00-\u9FFF]/.test(c)?1:.58),0),av=H-36-(d.short?54:40)-(lg?42:0),fs=[18,16,14,13].find(f=>u*f<=av)||12,two=u*fs>av;
+  return `<button type="button" class="book p-${t.pat} f-${t.font}" data-id="${esc(d.id)}" style="--bg:${t.bg};--fg:${t.fg};--ac:${t.ac};--acf:${t.acf};width:${W}px;height:${H}px" aria-label="${esc((d.name||'')+(y?' '+y:''))}">`+
+  (lg?`<span class="lg"><img alt="" src="${esc(lg)}"></span>`:'')+
+  `<span class="ti${two?' two':''}" style="font-size:${fs}px">${esc(d.name||'이름 없는 학회')}</span>`+
+  (d.short?`<span class="ab">${esc(d.short.replace(/\s*\d{4}$/,''))}</span>`:'')+
+  `<span class="yr">${esc(y?"'"+y.slice(2):'')}</span><span class="sh"></span></button>`
+}
+function cover(d,cls='',lgOverride){
+  const t=norm(d.theme,d.name),lg=lgOverride??imgSrc(d.logo),y=year(d);
+  return `<div class="cover p-${t.pat} f-${t.font} ${cls}" style="--bg:${t.bg};--fg:${t.fg};--ac:${t.ac};--acf:${t.acf}">`+
+  (lg?`<span class="clg"><img alt="" src="${esc(lg)}"></span>`:'')+
+  `<span class="cab">${esc((d.short||'').replace(/\s*\d{4}$/,'')||(d.name||'?').split(/\s+/).filter(w=>/^[A-Z0-9가-힣]/.test(w)).map(w=>w[0]).join('').slice(0,5).toUpperCase())}</span>`+
+  `<span class="ctt">${esc(d.name||'학회명')}</span><span class="cyr">${esc(y)}</span></div>`
+}
+
+/* 서가 */
+function groupKey(d,g){if(g==='year')return [year(d)||'연도 미상'];if(g==='role')return [d.role||'참가자'];if(g==='country')return [d.country||'나라 미상'];const t=tagsOf(d);return t.length?t:['주제어 없음']}
+function render(){
+  const q=$('#q').value.trim().toLowerCase(),g=$('#grp').value,all=st.items;
+  const L=all.filter(d=>!q||[d.name,d.short,d.city,d.country,d.title,d.memo,d.tags,d.role,d.holder,d.affil,year(d)].join(' ').toLowerCase().includes(q));
+  const conf=new Set(all.map(d=>(d.short||d.name||'').replace(/\s*\d{4}$/,'').toLowerCase())).size,cities=new Set(all.map(d=>d.city).filter(Boolean)).size,talks=all.filter(d=>/발표|연사/.test(d.role||'')).length;
+  $('#stats').innerHTML=`<span><b>${all.length}</b>권</span><span><b>${conf}</b>개 학회</span><span><b>${cities}</b>개 도시</span><span><b>${talks}</b>번 발표</span>`;
+  const lib=$('#lib');
+  if(!st.ready){lib.innerHTML='';return}
+  if(!all.length){lib.innerHTML=`<div class="empty"><p>아직 서가가 비어 있어요. 첫 명찰을 꽂아 보세요. 학회 로고를 함께 올리면 책 색이 로고 색으로 정해져요.</p><button class="btn pri" type="button" data-add>첫 명찰 꽂기</button></div><section class="shelf"><div class="rows">${[230,250,214,262,236].map(h=>`<div class="slot"><span class="ghost" style="height:${h}px"></span></div>`).join('')}</div></section>`;return}
+  if(!L.length){lib.innerHTML=`<div class="empty"><p>“${esc(q)}”에 맞는 책이 없어요.</p></div>`;return}
+  const G=new Map();for(const d of L)for(const k of groupKey(d,g)){if(!G.has(k))G.set(k,[]);G.get(k).push(d)}
+  const keys=[...G.keys()].sort((a,b)=>g==='year'?b.localeCompare(a):(G.get(b).length-G.get(a).length)||a.localeCompare(b,'ko'));
+  lib.innerHTML=keys.map(k=>{const B=G.get(k).sort((a,b)=>(a.start||'9').localeCompare(b.start||'9'));return `<section class="shelf"><h2 class="plaque">${esc(k)} <small>${B.length}권</small></h2><div class="rows">${B.map(d=>`<div class="slot">${spine(d)}</div>`).join('')}</div></section>`}).join('');
+}
+
+/* 상세 */
+let cur=null;
+function openBook(id){
+  const d=st.items.find(x=>x.id===id);if(!d)return;cur=d;
+  $('#bkT').textContent=d.name||'';$('#bkCover').innerHTML=cover(d);
+  const t=norm(d.theme,d.name);$('#bkTn').textContent={logo:'로고 색으로 만든 표지',photo:'명찰 사진 색으로 만든 표지',ai:'Claude가 디자인한 표지',manual:'직접 고른 표지',auto:'학회명으로 정한 표지'}[t.src]+(t.note?' · '+t.note:'');
+  const y=year(d),call=`${(d.short||d.name||'').replace(/\s*\d{4}$/,'').slice(0,8).toUpperCase()}<br>${esc(y)}${d.city?'<br>'+esc(d.city.slice(0,3).toUpperCase()):''}`;
+  const rows=[['표제',d.name],['약칭',d.short],['기간',fmt(d)],['장소',[d.city,d.country].filter(Boolean).join(', ')],['역할',d.role],['명찰 표기',[d.holder,d.affil].filter(Boolean).join(' · ')],['발표',d.title],['주제어',tagsOf(d).join(', ')],['메모',d.memo]].filter(r=>r[1]);
+  $('#bkCat').innerHTML=`<div class="call">${esc(call.split('<br>')[0])}${call.includes('<br>')?'<br>'+call.split('<br>').slice(1).join('<br>'):''}</div><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>`;
+  const ph=imgSrc(d.photo);$('#bkPh').innerHTML=ph?`<img alt="${esc(d.name)} 명찰 사진" src="${esc(ph)}">`:'';
+  $('#bkAi').hidden=!st.sample;$('#bkDel').textContent='책 빼기';$('#bkDel').dataset.arm='';
+  const dl=$('#dBook');if(!dl.open)dl.showModal();
+}
+
+/* 입력 폼 */
+const fm=$('#fm');let fs=null;
+function openForm(d){
+  fs={id:d?.id||null,orig:d||null,logoFile:null,photoFile:null,logoURL:imgSrc(d?.logo),photoURL:imgSrc(d?.photo),theme:d?.theme?{...d.theme}:null,dirtyTheme:false};
+  fm.reset();for(const k of ['name','short','role','start','end','city','country','holder','affil','title','tags','memo'])if(d&&d[k]!=null)fm.elements[k].value=d[k];
+  if(!d){try{const p=JSON.parse(localStorage.getItem(LK+'-me')||'{}');fm.elements.holder.value=p.holder||'';fm.elements.affil.value=p.affil||''}catch{}}
+  $('#fmT').textContent=d?'책 고치기':'명찰 꽂기';$('#save').textContent=d?'저장':'서가에 꽂기';
+  setDrop('Logo',fs.logoURL);setDrop('Photo',fs.photoURL);$('#aiBtn').hidden=!st.sample;
+  preview();$('#dForm').showModal();setTimeout(()=>fm.elements.name.focus(),30);
+}
+function setDrop(k,u){const v=$('#d'+k+'V');v.innerHTML=u?`<img alt="" src="${esc(u)}"><small>바꾸려면 다시 선택</small>`:(k==='Logo'?'학회 로고<br><small>표지 색을 여기서 뽑아요</small>':'명찰 사진<br><small>로고가 없으면 여기서 색을 뽑아요</small>')}
+function formData(){const o={};for(const k of ['name','short','role','start','end','city','country','holder','affil','title','tags','memo'])o[k]=fm.elements[k].value.trim();if(o.end&&o.start&&o.end<o.start)o.end=o.start;return o}
+async function autoTheme(){
+  const name=fm.elements.name.value.trim();
+  for(const [u,src] of [[fs.logoURL,'logo'],[fs.photoURL,'photo']]){if(!u)continue;try{const p=palette(await loadImg(u));if(p){const h=hash(name);return {...p,pat:PATS[(h>>12)%4],font:FONTS[(h>>16)%3],src}}}catch{}}
+  return hashTheme(name)
+}
+async function preview(){
+  if(!fs.dirtyTheme&&!(fs.theme&&['ai','manual'].includes(fs.theme.src)))fs.theme=await autoTheme();
+  const d={...formData(),id:fs.id||'new',theme:fs.theme,logo:null};
+  const t=norm(fs.theme,d.name);$('#tBg').value=t.bg;$('#tAc').value=t.ac;$('#tPat').value=t.pat;$('#tFont').value=t.font;
+  $('#pvStage').innerHTML=spine(d,fs.logoURL)+cover(d,'mini',fs.logoURL);
+  $('#pvSrc').textContent={logo:'로고에서 뽑은 색',photo:'명찰 사진에서 뽑은 색',ai:'Claude가 고른 디자인'+(t.note?': '+t.note:''),manual:'직접 고른 디자인',auto:'학회명으로 정한 색 · 로고를 올리면 로고 색으로 바뀌어요'}[t.src]||'';
+}
+let pvT;fm.addEventListener('input',e=>{if(e.target.type==='file'||e.target.closest('.tune'))return;clearTimeout(pvT);pvT=setTimeout(preview,250)});
+for(const k of ['Logo','Photo']){const box=$('#d'+k),inp=box.querySelector('input');
+  inp.addEventListener('change',()=>{const f=inp.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast('이미지 파일만 올릴 수 있어요');return}fs[k.toLowerCase()+'File']=f;fs[k.toLowerCase()+'URL']=URL.createObjectURL(f);setDrop(k,fs[k.toLowerCase()+'URL']);if(fs.theme&&fs.theme.src!=='manual')fs.theme=null,fs.dirtyTheme=false;preview()});
+  box.addEventListener('dragover',()=>box.classList.add('on'));for(const ev of ['dragleave','drop'])box.addEventListener(ev,()=>box.classList.remove('on'))}
+for(const id of ['tBg','tAc','tPat','tFont'])$('#'+id).addEventListener('input',()=>{fs.theme={bg:$('#tBg').value,ac:$('#tAc').value,pat:$('#tPat').value,font:$('#tFont').value,src:'manual'};fs.dirtyTheme=true;preview()});
+$('#tAuto').addEventListener('click',()=>{fs.theme=null;fs.dirtyTheme=false;preview()});
+
+/* Claude 표지 디자인 */
+async function blobOf(src){if(!src)return null;try{const i=await loadImg(src);const c=document.createElement('canvas'),r=Math.min(1,512/Math.max(i.naturalWidth,i.naturalHeight));c.width=Math.max(1,i.naturalWidth*r);c.height=Math.max(1,i.naturalHeight*r);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);return await new Promise(ok=>c.toBlob(ok,'image/png'))}catch{return null}}
+async function aiTheme(d,logoSrc){
+  if(!st.sample)return null;
+  let img=null;try{const lim=await st.sample.limits();if(lim&&lim.images)img=await blobOf(logoSrc)}catch{}
+  const p=`도서관 서가에 꽂을 책의 표지와 책등을 디자인한다. 이 책은 학술대회 하나를 기록한다.\n학회명: ${d.name}\n약칭: ${d.short||'-'}\n개최: ${[d.city,d.country].filter(Boolean).join(', ')||'-'} ${year(d)}\n주제어: ${d.tags||'-'}\n${img?'첨부 이미지는 이 학회의 로고다. 로고의 색과 인상을 따르라.':'이 학회나 주관 학회의 공식 브랜드 색과 로고 인상을 알고 있다면 그것을 따르고, 모르면 분야에 어울리는 색을 고르라.'}\n바탕(bg)은 천 제본처럼 깊이 있는 색, 포인트(ac)는 로고의 두 번째 색이나 금박 같은 강조색, 글자색(fg)은 bg와 대비 4.5 이상.\n무늬 pat는 bands(위아래 띠), gilt(금박 이중선), block(가운데 명판), stripe(사선), plain 중 하나. 글꼴 font는 serif, sans, bold 중 하나.\nJSON 하나로만 답하라: {"bg":"#rrggbb","fg":"#rrggbb","ac":"#rrggbb","pat":"bands","font":"serif","note":"고른 이유를 한국어 한 문장(40자 이내)"}`;
+  const r=await st.sample.json(p,img?{images:[img],modelTier:'quick'}:{modelTier:'quick'});
+  if(!r||!HEX.test(r.bg))throw {code:'invalid_json'};
+  return {bg:r.bg,ac:hx(r.ac,'#d8b25e'),fg:hx(r.fg,''),pat:PATS.includes(r.pat)?r.pat:'bands',font:FONTS.includes(r.font)?r.font:'serif',note:String(r.note||'').slice(0,80),src:'ai'}
+}
+const aiErr=e=>{if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(e&&e.code)){st.sample=null;$('#aiBtn').hidden=$('#bkAi').hidden=true;return '이 화면에서는 Claude를 쓸 수 없어요. 로고 색으로 만든 표지를 그대로 둘게요'}return e&&e.code==='rate_limited'?'요청이 많아요. 잠시 뒤 다시 눌러 주세요':'표지 디자인을 받지 못했어요. 다시 시도해 주세요'};
+$('#aiBtn').addEventListener('click',async e=>{const b=e.currentTarget,d=formData();if(!d.name){toast('학회명을 먼저 적어 주세요');fm.elements.name.focus();return}b.disabled=true;b.textContent='Claude가 디자인하는 중…';try{fs.theme=await aiTheme(d,fs.logoURL);fs.dirtyTheme=true;preview()}catch(er){toast(aiErr(er))}finally{b.disabled=false;b.textContent='Claude에게 표지 맡기기'}});
+$('#bkAi').addEventListener('click',async e=>{const b=e.currentTarget,d=cur;if(!d)return;b.disabled=true;b.textContent='디자인하는 중…';try{const t=await aiTheme(d,imgSrc(d.logo));await put({...d,theme:t,updated:Date.now()});toast('새 표지를 입혔어요')}catch(er){toast(aiErr(er))}finally{b.disabled=false;b.textContent='표지 다시 디자인'}});
+
+/* 저장 */
+async function put(d){
+  if(st.db){await st.db.collection('books').doc(d.id).set(d);return}
+  const i=st.items.findIndex(x=>x.id===d.id);if(i>=0)st.items[i]=d;else st.items.push(d);saveLocal();render();if(cur&&cur.id===d.id&&$('#dBook').open)openBook(d.id)
+}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(st.items))}catch{toast('브라우저 저장 공간이 가득 찼어요. 사진을 줄이거나 빼 주세요',4000)}}
+fm.addEventListener('submit',async e=>{
+  e.preventDefault();const o=formData();if(!o.name){toast('학회명을 적어 주세요');fm.elements.name.focus();return}
+  const b=$('#save');b.disabled=true;b.textContent='꽂는 중…';
+  try{
+    const prev=fs.orig||{};const d={...prev,...o,id:fs.id||uid(),created:prev.created||Date.now(),updated:Date.now()};
+    if(fs.logoFile)d.logo=await storeImg(fs.logoFile,'logo');
+    if(fs.photoFile)d.photo=await storeImg(fs.photoFile,'photo');
+    d.theme=norm(fs.theme,o.name);
+    if(!st.db&&!st.local&&JSON.stringify(d).length>240000){toast('사진이 너무 커요. 더 작은 사진을 골라 주세요',4000);return}
+    await put(d);
+    try{localStorage.setItem(LK+'-me',JSON.stringify({holder:o.holder,affil:o.affil}))}catch{}
+    $('#dForm').close();toast(fs.orig?'고쳤어요':'서가에 꽂았어요');
+    const needAi=st.sample&&!['ai','manual'].includes(d.theme.src)&&(!fs.orig||o.name!==prev.name||fs.logoFile);
+    if(needAi){toast('Claude가 표지를 다듬는 중…',5000);aiTheme(d,imgSrc(d.logo)).then(t=>{const now=st.items.find(x=>x.id===d.id)||d;if(now.theme&&['ai','manual'].includes(now.theme.src))return;return put({...now,theme:t,updated:Date.now()}).then(()=>toast('Claude가 표지를 입혔어요'))}).catch(er=>{const m=aiErr(er);if(!/쓸 수 없어요/.test(m))toast(m)})}
+  }catch(er){toast(er&&er.code==='invalid_argument'?'이 서가를 고칠 권한이 없어요':er&&er.code==='quota_exceeded'?'저장 공간이 가득 찼어요':'저장하지 못했어요. 다시 시도해 주세요',4000)}
+  finally{b.disabled=false;b.textContent=fs&&fs.orig?'저장':'서가에 꽂기'}
+});
+$('#bkEdit').addEventListener('click',()=>{const d=cur;$('#dBook').close();openForm(d)});
+$('#bkDel').addEventListener('click',async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='정말 뺄까요? 한 번 더 누르기';return}
+  const d=cur;try{if(st.db){await st.db.collection('books').doc(d.id).delete();if(st.assets)for(const o of [d.logo,d.photo])if(o&&o.id)st.assets.delete(o.id).catch(()=>{})}else{st.items=st.items.filter(x=>x.id!==d.id);saveLocal();render()}$('#dBook').close();toast('책을 뺐어요')}catch{toast('빼지 못했어요')}});
+
+/* 이벤트 */
+document.addEventListener('click',e=>{const bk=e.target.closest('#lib .book');if(bk)return openBook(bk.dataset.id);if(e.target.closest('[data-add]'))return openForm();const c=e.target.closest('[data-close]');if(c)c.closest('dialog').close()});
+for(const dl of document.querySelectorAll('dialog'))dl.addEventListener('click',e=>{if(e.target===dl)dl.close()});
+$('#add').addEventListener('click',()=>openForm());
+$('#q').addEventListener('input',render);
+$('#grp').addEventListener('change',()=>{render();try{localStorage.setItem(LK+'-grp',$('#grp').value)}catch{}});
+try{const g=localStorage.getItem(LK+'-grp');if(g)$('#grp').value=g}catch{}
+$('#copy').addEventListener('click',async()=>{const out=st.items.map(({logo,photo,...r})=>r);try{await navigator.clipboard.writeText(JSON.stringify(out,null,2));toast(`${out.length}권의 목록을 복사했어요`)}catch{toast('복사하지 못했어요')}});
+
+/* 시작 */
+function useLocal(msg){st.local=true;try{st.items=JSON.parse(localStorage.getItem(LK)||'[]').filter(d=>d&&typeof d.id==='string')}catch{st.items=[]}st.ready=true;$('#note').textContent=msg;render()}
+render();
+(async()=>{
+  if(!(window.claude&&claude.use)){useLocal('이 브라우저에 저장돼요.');return}
+  const timer=setTimeout(()=>{$('#note').textContent='서가를 아직 불러오지 못했어요. 연결되면 바로 나타나요.'},10000);
+  claude.use('sample').then(s=>{st.sample=s||null;$('#aiBtn').hidden=$('#bkAi').hidden=!st.sample}).catch(()=>{});
+  claude.use('assets').then(a=>{st.assets=a||null}).catch(()=>{});
+  const db=await claude.use('db').catch(()=>null);
+  if(!db){clearTimeout(timer);useLocal('로그인하지 않아 이 브라우저에만 저장돼요.');return}
+  st.db=db;st.local=false;
+  db.collection('books').onSnapshot(s=>{st.items=s.docs.map(x=>({...x.data(),id:x.id})).filter(d=>typeof d.name==='string');st.ready=true;if(!s.metadata.fromCache){clearTimeout(timer);$('#note').textContent=''}render();if(cur&&$('#dBook').open){const n=st.items.find(x=>x.id===cur.id);if(n)openBook(n.id);else $('#dBook').close()}},er=>{clearTimeout(timer);$('#note').textContent=er&&er.code==='revoked'?'서가 연결이 끊겼어요.':'서가를 불러오지 못했어요.';st.ready=true;render()});
+})();
+}
+</script>
+</body>
+</html>
