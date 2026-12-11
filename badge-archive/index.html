@@ -204,7 +204,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed=true]{background:rgba(201,165,92,.16);color:var(--gold2);box-shadow:inset 0 0 0 1px var(--hair)}
 #grp[hidden]{display:none}
-@media(max-width:760px){.bar{grid-template-columns:minmax(0,1fr) auto}.bar input[type=search],.seg{grid-column:1/-1}.seg{width:100%}.seg button{flex:1;padding:0 4px}#grp{grid-column:1}#add{grid-column:2}.bar:has(#grp[hidden]) #add{grid-column:1/-1}}
+@media(max-width:760px){.bar{grid-template-columns:minmax(0,1fr) auto}.bar input[type=search],.seg{grid-column:1/-1}.seg{width:100%}.seg button{flex:1;padding:0 4px}#grp{grid-column:1}#add{grid-column:2}.bar input[type=search]{grid-column:1;grid-row:1}#add{grid-row:1}.seg{grid-row:2}#grp{grid-column:1/-1;grid-row:3}}
 .slot.end{margin-left:6px}
 .bookend{display:block;width:14px;height:132px;position:relative;background:linear-gradient(90deg,#6b4e1c,#e8d49c 40%,#a57e35);border-radius:2px 2px 0 0;box-shadow:2px 0 3px rgba(0,0,0,.5)}
 .bookend::after{content:"";position:absolute;left:0;bottom:0;width:54px;height:6px;background:linear-gradient(#e8d49c,#8a6526);border-radius:0 2px 0 0}
@@ -219,6 +219,7 @@ dialog[open]{display:flex;flex-direction:column}
 .readrow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between}
 .readrow .lead{margin:0;font-size:13px;color:#7a6a52;flex:1 1 220px}
 .readrow .lead:empty{display:none}
+.readrow:has(#readBtn[hidden]){display:none}
 .files{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
 .drop{transition:background .2s,border-color .2s}.drop:hover{background:#fff;border-color:#b99d6a}
 .drop#dPhoto{order:-1;min-height:132px}
@@ -226,73 +227,87 @@ dialog[open]{display:flex;flex-direction:column}
 .drop .ic{width:26px;height:26px;margin:0 auto 4px;display:block;color:#a8894f}
 @media(max-width:760px){.files{grid-template-columns:minmax(0,1fr)}.pv{position:static}.cover{max-width:230px}.catalog dl{grid-template-columns:5.2em minmax(0,1fr)}.db{gap:22px}}
 footer.band .btn{height:36px;font-size:13px;color:var(--mute);border-color:rgba(201,165,92,.25)}
+.sign{align-items:center}
+.btn.ico{width:44px;padding:0;display:grid;place-items:center}
+.empty{justify-content:flex-start;border:0;padding:0}
+.note:empty{display:none}
+.facts{list-style:none;margin:0;padding:0}
+.facts li{line-height:34px;color:#231a12}
+.facts li:first-child{font-weight:500}
+.catalog{padding:6px 22px;background-image:none}
+.facts li+li{border-top:1px solid #ebe2cf}
+[hidden]{display:none!important}
+.pt.main img{outline:2px solid #c9a55c;outline-offset:2px}
+.pt .mk{position:absolute;inset:0 0 auto 0;height:104px;border:0;background:transparent;cursor:pointer;min-height:0}
+.pt em{display:none}
+.drop{min-height:96px}.drop#dPhoto{min-height:96px}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap">
   <div class="sign">
-    <div><h1>학회 명찰 아카이브</h1><p class="sub">다녀온 학회마다 한 권씩, 장정해 꽂아 두는 개인 서고</p></div>
-    <div class="stats" id="stats"></div>
+    <h1>학회 명찰 아카이브</h1>
+    <div class="stats" id="stats" hidden></div>
   </div>
   <div class="orn" aria-hidden="true"></div>
   <div class="bar">
-    <input type="search" id="q" placeholder="학회명, 도시, 발표 제목, 주제어로 찾기" aria-label="검색">
-    <select id="grp" aria-label="서가 정리 기준"><option value="year">연도별 서가</option><option value="role">역할별 서가</option><option value="country">나라별 서가</option><option value="tag">주제어별 서가</option></select>
-    <div class="seg" role="group" aria-label="보기 방식"><button type="button" data-view="shelf" aria-pressed="true">서가</button><button type="button" data-view="pile" aria-pressed="false">무너뜨리기</button><button type="button" data-view="grid" aria-pressed="false">펼쳐 보기</button></div><button class="btn pri" id="add" type="button">서고에 꽂기</button>
+    <input type="search" id="q" placeholder="검색" aria-label="검색">
+    <select id="grp" aria-label="서가 정리 기준"><option value="year">연도</option><option value="role">역할</option><option value="country">나라</option><option value="tag">주제어</option></select>
+    <div class="seg" role="group" aria-label="보기 방식"><button type="button" data-view="shelf" aria-pressed="true">서가</button><button type="button" data-view="pile" aria-pressed="false">무너뜨리기</button><button type="button" data-view="grid" aria-pressed="false">펼쳐 보기</button></div><button class="btn pri ico" id="add" type="button" aria-label="명찰 추가"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 2v14M2 9h14"/></svg></button>
   </div>
-  <p class="note" id="note">서가를 불러오는 중…</p>
+  <p class="note" id="note"></p>
 </div></header>
 
 <main class="band"><div class="wrap" id="lib"></div></main>
-<footer class="band"><div class="wrap"><button class="btn" id="copy" type="button">목록 JSON 복사</button></div></footer>
+<footer class="band" hidden><div class="wrap"><button class="btn" id="copy" type="button">목록 복사</button></div></footer>
 
 <dialog id="dBook" aria-labelledby="bkT">
   <div class="dh"><h2 id="bkT"></h2><button class="x" type="button" data-close aria-label="닫기"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
-  <div class="db"><div><div id="bkCover"></div><p class="tnote" id="bkTn"></p></div><div><div class="catalog" id="bkCat"></div><div class="photo" id="bkPh"></div></div></div>
-  <div class="df"><button class="btn dan" type="button" id="bkDel">책 빼기</button><button class="btn" type="button" id="bkAi">표지 다시 디자인</button><button class="btn pri" type="button" id="bkEdit">고치기</button></div>
+  <div class="db"><div><div id="bkCover"></div><p class="tnote" id="bkTn" hidden></p></div><div><div class="catalog" id="bkCat"></div><div class="photo" id="bkPh"></div></div></div>
+  <div class="df"><button class="btn dan" type="button" id="bkDel">삭제</button><button class="btn" type="button" id="bkAi" hidden>표지</button><button class="btn pri" type="button" id="bkEdit">수정</button></div>
 </dialog>
 
 <dialog id="dForm" aria-labelledby="fmT">
   <form id="fm" novalidate>
-    <div class="dh"><h2 id="fmT">명찰 꽂기</h2><button class="x" type="button" data-close aria-label="닫기"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <div class="dh"><h2 id="fmT">새 명찰</h2><button class="x" type="button" data-close aria-label="닫기"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
     <div class="db">
       <div class="grid">
         <div class="w files">
-          <div class="drop lgz" id="dLogo"><input type="file" accept="image/*" name="logo" aria-label="학회 로고 이미지"><span id="dLogoV">학회 로고<br><small>표지 색을 여기서 뽑아요</small></span></div>
-          <div class="drop" id="dPhoto"><input type="file" accept="image/*" name="photo" multiple aria-label="명찰 사진"><span id="dPhotoV"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><circle cx="12" cy="12" r="3.2"/><path d="M8.5 5.5l1.2-2h4.6l1.2 2"/></svg>명찰 사진 · 여러 장<br><small>앞면만 찍은 사진, 목걸이째 찍은 사진 모두 좋아요</small></span></div>
+          <div class="drop lgz" id="dLogo"><input type="file" accept="image/*" name="logo" aria-label="학회 로고 이미지"><span id="dLogoV">로고</span></div>
+          <div class="drop" id="dPhoto"><input type="file" accept="image/*" name="photo" multiple aria-label="명찰 사진"><span id="dPhotoV"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><circle cx="12" cy="12" r="3.2"/><path d="M8.5 5.5l1.2-2h4.6l1.2 2"/></svg>명찰 사진</span></div>
         </div>
         <div class="w phl" id="phList"></div>
-        <div class="w readrow"><p class="lead" id="lead">명찰 사진을 먼저 올리면 아래 칸을 사진에서 읽어 채울 수 있어요.</p><button class="btn" type="button" id="readBtn" hidden>사진에서 명찰 정보 읽기</button></div>
-        <label class="w">학회명 <span class="req">*</span><input name="name" required autocomplete="off" placeholder="예: IEEE Engineering in Medicine and Biology Conference"></label>
-        <label>약칭<input name="short" autocomplete="off" placeholder="예: EMBC 2026"></label>
+        <div class="w readrow"><p class="lead" id="lead"></p><button class="btn" type="button" id="readBtn" hidden>사진으로 채우기</button></div>
+        <label class="w">학회명<input name="name" required autocomplete="off"></label>
+        <label>약칭<input name="short" autocomplete="off"></label>
         <label>역할<select name="role"><option>참가자</option><option>구두 발표</option><option>포스터 발표</option><option>초청 연사</option><option>좌장</option><option>조직위·스태프</option></select></label>
         <label>시작일<input type="date" name="start"></label>
         <label>종료일<input type="date" name="end"></label>
         <label>도시<input name="city" autocomplete="off"></label>
-        <label>나라<input name="country" autocomplete="off" placeholder="예: 대한민국"></label>
-        <label>명찰 표기 이름<input name="holder" autocomplete="off"></label>
+        <label>나라<input name="country" autocomplete="off"></label>
+        <label>이름<input name="holder" autocomplete="off"></label>
         <label>소속<input name="affil" autocomplete="off"></label>
         <label class="w">발표 제목<input name="title" autocomplete="off"></label>
-        <label class="w">주제어 <small style="font-weight:400;color:#7b6446">쉼표로 구분</small><input name="tags" autocomplete="off" placeholder="BCI, EEG, 신경공학"></label>
-        <label class="w">메모<textarea name="memo" placeholder="기억하고 싶은 세션, 만난 사람, 받은 질문"></textarea></label>
+        <label class="w">주제어<input name="tags" autocomplete="off"></label>
+        <label class="w">메모<textarea name="memo"></textarea></label>
 
       </div>
       <div class="pv">
         <div class="stage" id="pvStage"></div>
-        <p class="src" id="pvSrc"></p>
-        <button class="btn" type="button" id="aiBtn" hidden>Claude에게 표지 맡기기</button>
-        <details class="tune"><summary>표지 직접 고르기</summary>
+        <p class="src" id="pvSrc" hidden></p>
+        <button class="btn" type="button" id="aiBtn" hidden>표지 추천</button>
+        <details class="tune"><summary>표지</summary>
           <div class="tg">
             <label>바탕<input type="color" id="tBg"></label>
             <label>포인트<input type="color" id="tAc"></label>
             <label>무늬<select id="tPat"><option value="bands">띠</option><option value="gilt">금박선</option><option value="block">명판</option><option value="stripe">사선</option><option value="plain">민무늬</option></select></label>
             <label>글꼴<select id="tFont"><option value="serif">명조</option><option value="sans">고딕</option><option value="bold">굵은 제목</option></select></label>
           </div>
-          <button class="btn" type="button" id="tAuto" style="margin-top:10px;width:100%">자동으로 되돌리기</button>
+          <button class="btn" type="button" id="tAuto" style="margin-top:10px;width:100%">자동</button>
         </details>
       </div>
     </div>
-    <div class="df"><button class="btn" type="button" data-close>취소</button><button class="btn pri" type="submit" id="save">서고에 꽂기</button></div>
+    <div class="df"><button class="btn" type="button" data-close>취소</button><button class="btn pri" type="submit" id="save">저장</button></div>
   </form>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -375,12 +390,12 @@ function render(){
   if(P.mode!=='shelf'){if(st.items.length){syncPile(L);return}P.mode='shelf';setModeUI()}
   const lib=$('#lib');
   if(!st.ready){lib.innerHTML='';return}
-  if(!all.length){lib.innerHTML=`<div class="empty"><p>서고가 아직 비어 있어요. 첫 명찰을 한 권의 책으로 꽂아 보세요. 학회 로고를 함께 올리면 가죽 표지 색이 로고 색으로 정해져요.</p><button class="btn pri" type="button" data-add>첫 명찰 꽂기</button></div><section class="shelf"><div class="rows">${[230,250,214,262,236].map(h=>`<div class="slot"><span class="ghost" style="height:${h}px"></span></div>`).join('')}</div></section>`;return}
+  if(!all.length){lib.innerHTML=`<div class="empty"><button class="btn pri" type="button" data-add>명찰 추가</button></div><section class="shelf"><div class="rows">${[230,250,214,262,236].map(h=>`<div class="slot"><span class="ghost" style="height:${h}px"></span></div>`).join('')}</div></section>`;return}
   if(!L.length){lib.innerHTML=`<div class="empty"><p>“${esc(q)}”에 맞는 책이 없어요.</p></div>`;return}
   const G=new Map();for(const d of L)for(const k of groupKey(d,g)){if(!G.has(k))G.set(k,[]);G.get(k).push(d)}
   const keys=[...G.keys()].sort((a,b)=>g==='year'?b.localeCompare(a):(G.get(b).length-G.get(a).length)||a.localeCompare(b,'ko'));
   const rise=P.rising?' rise':'';P.rising=false;let ri=0;
-  lib.innerHTML=keys.map(k=>{const B=G.get(k).sort((a,b)=>(a.start||'9').localeCompare(b.start||'9'));return `<section class="shelf${rise}"><h2 class="plaque">${esc(k)} <small>${B.length}권</small></h2><div class="rows">${B.map(d=>`<div class="slot" style="--i:${ri++}">${spine(d)}</div>`).join('')}<div class="slot end" aria-hidden="true"><span class="bookend"></span></div></div></section>`}).join('');
+  lib.innerHTML=keys.map(k=>{const B=G.get(k).sort((a,b)=>(a.start||'9').localeCompare(b.start||'9'));return `<section class="shelf${rise}"><h2 class="plaque">${esc(k)}</h2><div class="rows">${B.map(d=>`<div class="slot" style="--i:${ri++}">${spine(d)}</div>`).join('')}<div class="slot end" aria-hidden="true"><span class="bookend"></span></div></div></section>`}).join('');
 }
 
 /* 상세 */
@@ -390,10 +405,10 @@ function openBook(id){
   $('#bkT').textContent=d.name||'';$('#bkCover').innerHTML=cover(d);
   const t=norm(d.theme,d.name);$('#bkTn').textContent={logo:'로고 색으로 만든 표지',photo:'명찰 사진 색으로 만든 표지',ai:'Claude가 디자인한 표지',manual:'직접 고른 표지',auto:'학회명으로 정한 표지'}[t.src]+(t.note?' · '+t.note:'');
   const y=year(d),call=`${esc((d.short||d.name||'').replace(/\s*\d{4}$/,'').slice(0,8).toUpperCase())}<br>${esc(y)}${d.city?'<br>'+esc(d.city.slice(0,3).toUpperCase()):''}`;
-  const rows=[['표제',d.name],['약칭',d.short],['기간',fmt(d)],['장소',[d.city,d.country].filter(Boolean).join(', ')],['역할',d.role],['명찰 표기',[d.holder,d.affil].filter(Boolean).join(' · ')],['발표',d.title],['주제어',tagsOf(d).join(', ')],['메모',d.memo]].filter(r=>r[1]);
-  $('#bkCat').innerHTML=`<div class="call">${call.split('<br>').join(' · ')}</div><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>`;
+  const rows=[['기간',[fmt(d),[d.city,d.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ')],['명찰 표기',[d.holder,d.affil].filter(Boolean).join(' · ')],['역할',d.role],['발표',d.title],['주제어',tagsOf(d).join(', ')],['메모',d.memo]].filter(r=>r[1]);
+  $('#bkCat').innerHTML=`<ul class="facts">${rows.map(r=>`<li>${esc(r[1])}</li>`).join('')}</ul>`;
   const PH=photosOf(d);$('#bkCat').insertAdjacentHTML('beforeend',`<span class="seal" aria-hidden="true">${esc((d.role||'참가자')[0])}</span>`);$('#bkPh').innerHTML=PH.length?`<img class="pm" alt="${esc(d.name)} 명찰 사진" src="${esc(PH[0])}">`+(PH.length>1?`<div class="pth">${PH.map((u,i)=>`<button type="button" data-ph="${i}" aria-label="명찰 사진 ${i+1}"><img alt="" src="${esc(u)}"></button>`).join('')}</div>`:''):'';
-  $('#bkAi').hidden=!st.sample;$('#bkDel').textContent='책 빼기';$('#bkDel').dataset.arm='';
+  $('#bkAi').hidden=true;$('#bkDel').textContent='삭제';$('#bkDel').dataset.arm='';
   const dl=$('#dBook');if(!dl.open)dl.showModal();
 }
 
@@ -403,11 +418,11 @@ function openForm(d){
   fs={id:d?.id||null,orig:d||null,logoFile:null,logoURL:imgSrc(d?.logo),photos:refsOf(d||{}).map(r=>({ref:r,url:imgSrc(r)})),theme:d?.theme?{...d.theme}:null,dirtyTheme:false};
   fm.reset();for(const k of ['name','short','role','start','end','city','country','holder','affil','title','tags','memo'])if(d&&d[k]!=null)fm.elements[k].value=d[k];
   if(!d){try{const p=JSON.parse(localStorage.getItem(LK+'-me')||'{}');fm.elements.holder.value=p.holder||'';fm.elements.affil.value=p.affil||''}catch{}}
-  $('#fmT').textContent=d?'책 고치기':'명찰 꽂기';$('#save').textContent=d?'저장':'서고에 꽂기';
+  $('#fmT').textContent=d?'수정':'새 명찰';$('#save').textContent='저장';
   setDrop('Logo',fs.logoURL);renderPh();$('#aiBtn').hidden=!st.sample;
   preview();$('#dForm').showModal();fm.elements.name.focus({preventScroll:true});fm.querySelector('.db').scrollTop=0;
 }
-function setDrop(k,u){const v=$('#d'+k+'V');v.innerHTML=u?`<img alt="" src="${esc(u)}"><small>바꾸려면 다시 선택</small>`:(k==='Logo'?'학회 로고<br><small>표지 색을 여기서 뽑아요</small>':'명찰 사진<br><small>로고가 없으면 여기서 색을 뽑아요</small>')}
+function setDrop(k,u){const v=$('#d'+k+'V');v.innerHTML=u?`<img alt="" src="${esc(u)}">`:(k==='Logo'?'로고':'명찰 사진')}
 function formData(){const o={};for(const k of ['name','short','role','start','end','city','country','holder','affil','title','tags','memo'])o[k]=fm.elements[k].value.trim();if(o.end&&o.start&&o.end<o.start)o.end=o.start;return o}
 async function autoTheme(){
   const name=fm.elements.name.value.trim();
@@ -439,8 +454,8 @@ async function aiTheme(d,logoSrc){
   return {bg:r.bg,ac:hx(r.ac,'#d8b25e'),fg:hx(r.fg,''),pat:PATS.includes(r.pat)?r.pat:'bands',font:FONTS.includes(r.font)?r.font:'serif',note:String(r.note||'').slice(0,80),src:'ai'}
 }
 const aiErr=e=>{if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(e&&e.code)){st.sample=null;$('#aiBtn').hidden=$('#bkAi').hidden=$('#readBtn').hidden=true;return '이 화면에서는 Claude를 쓸 수 없어요. 로고 색으로 만든 표지를 그대로 둘게요'}return e&&e.code==='rate_limited'?'요청이 많아요. 잠시 뒤 다시 눌러 주세요':'표지 디자인을 받지 못했어요. 다시 시도해 주세요'};
-$('#aiBtn').addEventListener('click',async e=>{const b=e.currentTarget,d=formData();if(!d.name){toast('학회명을 먼저 적어 주세요');fm.elements.name.focus();return}b.disabled=true;b.textContent='Claude가 디자인하는 중…';try{fs.theme=await aiTheme(d,fs.logoURL);fs.dirtyTheme=true;preview()}catch(er){toast(aiErr(er))}finally{b.disabled=false;b.textContent='Claude에게 표지 맡기기'}});
-$('#bkAi').addEventListener('click',async e=>{const b=e.currentTarget,d=cur;if(!d)return;b.disabled=true;b.textContent='디자인하는 중…';try{const t=await aiTheme(d,imgSrc(d.logo));await put({...d,theme:t,updated:Date.now()});toast('새 표지를 입혔어요')}catch(er){toast(aiErr(er))}finally{b.disabled=false;b.textContent='표지 다시 디자인'}});
+$('#aiBtn').addEventListener('click',async e=>{const b=e.currentTarget,d=formData();if(!d.name){toast('학회명을 먼저 적어 주세요');fm.elements.name.focus();return}b.disabled=true;b.textContent='…';try{fs.theme=await aiTheme(d,fs.logoURL);fs.dirtyTheme=true;preview()}catch(er){toast(aiErr(er))}finally{b.disabled=false;b.textContent='표지 추천'}});
+$('#bkAi').addEventListener('click',async e=>{const b=e.currentTarget,d=cur;if(!d)return;b.disabled=true;b.textContent='디자인하는 중…';try{const t=await aiTheme(d,imgSrc(d.logo));await put({...d,theme:t,updated:Date.now()});}catch(er){toast(aiErr(er))}finally{b.disabled=false;b.textContent='표지 다시 디자인'}});
 
 /* 저장 */
 async function put(d){
@@ -450,7 +465,7 @@ async function put(d){
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(st.items))}catch{toast('브라우저 저장 공간이 가득 찼어요. 사진을 줄이거나 빼 주세요',4000)}}
 fm.addEventListener('submit',async e=>{
   e.preventDefault();const o=formData();if(!o.name){toast('학회명을 적어 주세요');fm.elements.name.focus();return}
-  const b=$('#save');b.disabled=true;b.textContent='꽂는 중…';
+  const b=$('#save');b.disabled=true;b.textContent='저장 중…';
   try{
     const prev=fs.orig||{};const d={...prev,...o,id:fs.id||uid(),created:prev.created||Date.now(),updated:Date.now()};
     if(fs.logoFile)d.logo=await storeImg(fs.logoFile,'logo');
@@ -460,19 +475,19 @@ fm.addEventListener('submit',async e=>{
     if(!st.db&&!st.local&&JSON.stringify(d).length>240000){toast('사진이 너무 커요. 더 작은 사진을 골라 주세요',4000);return}
     await put(d);
     try{localStorage.setItem(LK+'-me',JSON.stringify({holder:o.holder,affil:o.affil}))}catch{}
-    $('#dForm').close();toast(fs.orig?'고쳤어요':'서고에 꽂았어요');
+    $('#dForm').close();
     const needAi=st.sample&&!['ai','manual'].includes(d.theme.src)&&(!fs.orig||o.name!==prev.name||fs.logoFile);
-    if(needAi){toast('Claude가 표지를 다듬는 중…',5000);aiTheme(d,imgSrc(d.logo)).then(t=>{const now=st.items.find(x=>x.id===d.id)||d;if(now.theme&&['ai','manual'].includes(now.theme.src))return;return put({...now,theme:t,updated:Date.now()}).then(()=>toast('Claude가 표지를 입혔어요'))}).catch(er=>{const m=aiErr(er);if(!/쓸 수 없어요/.test(m))toast(m)})}
+    if(needAi){aiTheme(d,imgSrc(d.logo)).then(t=>{const now=st.items.find(x=>x.id===d.id)||d;if(now.theme&&['ai','manual'].includes(now.theme.src))return;return put({...now,theme:t,updated:Date.now()}).then(()=>{})}).catch(er=>{const m=aiErr(er);if(!/쓸 수 없어요/.test(m))toast(m)})}
   }catch(er){toast(er&&er.code==='invalid_argument'?'이 서가를 고칠 권한이 없어요':er&&er.code==='quota_exceeded'?'저장 공간이 가득 찼어요':'저장하지 못했어요. 다시 시도해 주세요',4000)}
-  finally{b.disabled=false;b.textContent=fs&&fs.orig?'저장':'서고에 꽂기'}
+  finally{b.disabled=false;b.textContent='저장'}
 });
 $('#bkEdit').addEventListener('click',()=>{const d=cur;$('#dBook').close();openForm(d)});
-$('#bkDel').addEventListener('click',async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='정말 뺄까요? 한 번 더 누르기';return}
-  const d=cur;try{if(st.db){await st.db.collection('books').doc(d.id).delete();if(st.assets)for(const o of [d.logo,...refsOf(d)])if(o&&o.id)st.assets.delete(o.id).catch(()=>{})}else{st.items=st.items.filter(x=>x.id!==d.id);saveLocal();render()}$('#dBook').close();toast('책을 뺐어요')}catch{toast('빼지 못했어요')}});
+$('#bkDel').addEventListener('click',async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='삭제 확인';return}
+  const d=cur;try{if(st.db){await st.db.collection('books').doc(d.id).delete();if(st.assets)for(const o of [d.logo,...refsOf(d)])if(o&&o.id)st.assets.delete(o.id).catch(()=>{})}else{st.items=st.items.filter(x=>x.id!==d.id);saveLocal();render()}$('#dBook').close()}catch{toast('빼지 못했어요')}});
 
 /* 명찰 사진 여러 장 */
 const phBox=$('#dPhoto'),phIn=phBox.querySelector('input');
-function renderPh(){$('#phList').innerHTML=fs.photos.map((p,i)=>`<span class="pt"><img alt="" src="${esc(p.url)}">${i?`<button type="button" data-main="${i}">대표로</button>`:'<em>대표 사진</em>'}<button type="button" class="rm" data-rm="${i}" aria-label="사진 빼기">×</button></span>`).join('');$('#readBtn').hidden=!(st.sample&&fs.photos.length);$('#lead').textContent=st.sample?(fs.photos.length?'사진에서 학회명, 날짜, 이름, 소속을 읽어 빈칸을 채울 수 있어요.':'명찰 사진을 먼저 올리면 아래 칸을 사진에서 읽어 채워 줘요.'):''}
+function renderPh(){$('#phList').innerHTML=fs.photos.map((p,i)=>`<span class="pt${i?'':' main'}"><img alt="" src="${esc(p.url)}">${i?`<button type="button" class="mk" data-main="${i}" aria-label="대표 사진으로"></button>`:''}<button type="button" class="rm" data-rm="${i}" aria-label="사진 빼기">×</button></span>`).join('');$('#readBtn').hidden=!(st.sample&&fs.photos.length);}
 phIn.addEventListener('change',()=>{const max=st.assets||st.local?6:3,F=[...phIn.files].filter(f=>/^image\//.test(f.type));phIn.value='';if(!F.length){toast('이미지 파일만 올릴 수 있어요');return}
   const first=!fs.photos.length;for(const f of F){if(fs.photos.length>=max){toast(`사진은 ${max}장까지 넣을 수 있어요`);break}fs.photos.push({file:f,url:URL.createObjectURL(f)})}
   renderPh();if(first&&!fs.logoURL&&fs.theme&&fs.theme.src!=='manual'){fs.theme=null;fs.dirtyTheme=false}preview();if(first&&st.sample&&!fm.elements.name.value.trim())readPhoto()});
@@ -480,7 +495,7 @@ phBox.addEventListener('dragover',()=>phBox.classList.add('on'));for(const ev of
 $('#phList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rm)fs.photos.splice(+b.dataset.rm,1);else if(b.dataset.main){const [x]=fs.photos.splice(+b.dataset.main,1);fs.photos.unshift(x)}renderPh();if(fs.theme&&fs.theme.src==='photo'){fs.theme=null;fs.dirtyTheme=false}preview()});
 const ROLES=['참가자','구두 발표','포스터 발표','초청 연사','좌장','조직위·스태프'];
 async function readPhoto(){
-  if(!st.sample||!fs.photos.length)return;const b=$('#readBtn');b.disabled=true;b.textContent='명찰을 읽는 중…';
+  if(!st.sample||!fs.photos.length)return;const b=$('#readBtn');b.disabled=true;b.textContent='읽는 중…';
   try{
     const lim=await st.sample.limits().catch(()=>null);if(!lim||!lim.images){toast('이 화면에서는 사진을 Claude에게 보낼 수 없어요');return}
     const imgs=[];for(const p of fs.photos.slice(0,Math.min(2,lim.images.maxCount||1))){const bl=await blobOf(p.url,1600);if(bl)imgs.push(bl)}
@@ -490,8 +505,8 @@ async function readPhoto(){
     if(!r||typeof r!=='object')throw {code:'invalid_json'};
     let n=0;for(const k of ['name','short','start','end','city','country','holder','affil','title']){let v=typeof r[k]==='string'?r[k].trim().slice(0,200):'';if((k==='start'||k==='end')&&!/^\d{4}-\d{2}-\d{2}$/.test(v))v='';if(v&&!fm.elements[k].value.trim()){fm.elements[k].value=v;n++}}
     if(ROLES.includes(r.role)&&r.role!==fm.elements.role.value&&fm.elements.role.value==='참가자'){fm.elements.role.value=r.role;n++}
-    toast(n?`명찰에서 ${n}칸을 채웠어요. 맞는지 확인해 주세요`:'더 채울 내용을 찾지 못했어요',3600);preview()
-  }catch(er){toast(aiErr(er))}finally{b.disabled=false;b.textContent='사진에서 명찰 정보 읽기'}
+    if(!n)toast('읽을 내용이 없어요');preview()
+  }catch(er){toast(aiErr(er))}finally{b.disabled=false;b.textContent='사진으로 채우기'}
 }
 $('#readBtn').addEventListener('click',readPhoto);
 
@@ -543,7 +558,7 @@ function fall(toGrid){
   const lib=$('#lib'),y0=lib.getBoundingClientRect().top+scrollY-110;if(scrollY>y0)scrollTo(0,Math.max(0,y0));
   pileDims(st.items.length);const lr=lib.getBoundingClientRect();
   P.mode='pile';P.els.clear();P.Z=10;setModeUI();
-  const pile=document.createElement('div');pile.className='pile over';pile.style.height=P.H+'px';pile.style.setProperty('--s',P.s);pile.innerHTML='<p class="hint">끌어서 옮기고, 누르면 펼쳐 봐요</p>';lib.prepend(pile);pile.dataset.mode=P.mode;
+  const pile=document.createElement('div');pile.className='pile over';pile.style.height=P.H+'px';pile.style.setProperty('--s',P.s);pile.innerHTML='';lib.prepend(pile);pile.dataset.mode=P.mode;
   const secs=[...lib.querySelectorAll('.shelf')];
   secs.forEach((sec,si)=>{sec.style.setProperty('--d',(si*.12)+'s');sec.style.setProperty('--rot',((Math.random()-.5)*16).toFixed(1)+'deg');
     for(const b of sec.querySelectorAll('.book')){const d=st.items.find(x=>x.id===b.dataset.id);if(!d||P.els.has(d.id))continue;const r=b.getBoundingClientRect(),o=mkCard(d,pile);o.x=r.left-lr.left+r.width/2;o.y=r.top-lr.top+r.height/2;o.delay=si*120+Math.random()*420;if(o.y>P.H-o.h*.6){o.y=-o.h*(.6+Math.random()*1.4);o.delay+=200}kick(o);place(o)}});
@@ -602,12 +617,12 @@ $('#copy').addEventListener('click',async()=>{const out=st.items.map(({logo,phot
 function useLocal(msg){st.local=true;try{st.items=JSON.parse(localStorage.getItem(LK)||'[]').filter(d=>d&&typeof d.id==='string')}catch{st.items=[]}st.ready=true;$('#note').textContent=msg;render()}
 render();
 (async()=>{
-  if(!(window.claude&&claude.use)){useLocal('이 브라우저에 저장돼요.');return}
+  if(!(window.claude&&claude.use)){useLocal('');return}
   const timer=setTimeout(()=>{$('#note').textContent='서가를 아직 불러오지 못했어요. 연결되면 바로 나타나요.'},10000);
-  claude.use('sample').then(s=>{st.sample=s||null;$('#aiBtn').hidden=$('#bkAi').hidden=!st.sample}).catch(()=>{});
+  claude.use('sample').then(s=>{st.sample=s||null;$('#aiBtn').hidden=!st.sample}).catch(()=>{});
   claude.use('assets').then(a=>{st.assets=a||null}).catch(()=>{});
   const db=await claude.use('db').catch(()=>null);
-  if(!db){clearTimeout(timer);useLocal('로그인하지 않아 이 브라우저에만 저장돼요.');return}
+  if(!db){clearTimeout(timer);useLocal('');return}
   st.db=db;st.local=false;
   db.collection('books').onSnapshot(s=>{st.items=s.docs.map(x=>({...x.data(),id:x.id})).filter(d=>typeof d.name==='string');st.ready=true;if(!s.metadata.fromCache){clearTimeout(timer);$('#note').textContent=''}render();if(cur&&$('#dBook').open){const n=st.items.find(x=>x.id===cur.id);if(n)openBook(n.id);else $('#dBook').close()}},er=>{clearTimeout(timer);$('#note').textContent=er&&er.code==='revoked'?'서가 연결이 끊겼어요.':'서가를 불러오지 못했어요.';st.ready=true;render()});
 })();
